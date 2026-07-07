@@ -1,0 +1,12 @@
+# raw data (download from CDC — see README); keep repo data-light
+data/*.csv
+!data/.gitkeep
+_synthetic_cdc.csv
+
+# python / os
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/
+.ipynb_checkpoints/

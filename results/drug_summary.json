@@ -1,0 +1,47 @@
+{
+  "Total drug overdose": {
+    "latest": 67895.0,
+    "latest_date": "2026-01-01",
+    "peak": 111466.0,
+    "peak_date": "2023-06-01",
+    "pct_from_peak": -39.1,
+    "yoy_change": -11418.0,
+    "yoy_pct": -14.4
+  },
+  "Synthetic opioids (fentanyl)": {
+    "latest": 36825.0,
+    "latest_date": "2026-01-01",
+    "peak": 77695.0,
+    "peak_date": "2023-06-01",
+    "pct_from_peak": -52.6,
+    "yoy_change": -10205.0,
+    "yoy_pct": -21.7
+  },
+  "Psychostimulants (meth)": {
+    "latest": 25245.0,
+    "latest_date": "2026-01-01",
+    "peak": 36963.0,
+    "peak_date": "2023-08-01",
+    "pct_from_peak": -31.7,
+    "yoy_change": -4161.0,
+    "yoy_pct": -14.2
+  },
+  "Cocaine": {
+    "latest": 19195.0,
+    "latest_date": "2026-01-01",
+    "peak": 30512.0,
+    "peak_date": "2023-08-01",
+    "pct_from_peak": -37.1,
+    "yoy_change": -2588.0,
+    "yoy_pct": -11.9
+  },
+  "Heroin": {
+    "latest": 1963.0,
+    "latest_date": "2026-01-01",
+    "peak": 16168.0,
+    "peak_date": "2017-06-01",
+    "pct_from_peak": -87.9,
+    "yoy_change": -785.0,
+    "yoy_pct": -28.6
+  }
+}
