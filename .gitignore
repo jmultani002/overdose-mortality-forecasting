@@ -10,3 +10,6 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
+
+# LinkedIn media (not part of the repo)
+linkedin/

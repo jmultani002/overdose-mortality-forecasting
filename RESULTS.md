@@ -49,11 +49,11 @@ CA latest (Jan 2026): 8,819 deaths, 12-month-ending.
 | random_forest | ~68,000 | flat — same tree limitation |
 | seasonal_naive | 67,895 | flat by definition |
 
-The trees' flat lines are a known, explainable failure mode (tree predictions
-are averages of training targets, bounded by them), not a genuine "no further
-decline" signal. The defensible planning statement is a **range of roughly
-56,000–68,000** with the caveats that provisional counts revise upward and no
-model reliably calls a reversal.
+The trees' flat lines are a known failure mode (tree predictions are averages
+of training targets, and bounded by them), not a genuine "no further decline"
+signal. The defensible planning statement is a range of roughly 56,000-68,000,
+with the caveats that provisional counts revise upward and that no model
+reliably calls a reversal.
 
 ## Early-warning screen (jurisdiction trend, last 6 months)
 
