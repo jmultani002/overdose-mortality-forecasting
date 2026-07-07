@@ -1,47 +1,44 @@
 {
-  "Total drug overdose": {
-    "latest": 67895.0,
-    "latest_date": "2026-01-01",
-    "peak": 111466.0,
-    "peak_date": "2023-06-01",
-    "pct_from_peak": -39.1,
-    "yoy_change": -11418.0,
-    "yoy_pct": -14.4
+  "latest":{
+    "Total drug overdose":67895.0,
+    "Synthetic opioids (fentanyl)":36825.0,
+    "Psychostimulants (meth)":25245.0,
+    "Cocaine":19195.0,
+    "Heroin":1963.0
   },
-  "Synthetic opioids (fentanyl)": {
-    "latest": 36825.0,
-    "latest_date": "2026-01-01",
-    "peak": 77695.0,
-    "peak_date": "2023-06-01",
-    "pct_from_peak": -52.6,
-    "yoy_change": -10205.0,
-    "yoy_pct": -21.7
+  "latest_date":{
+    "Total drug overdose":"2026-01-01",
+    "Synthetic opioids (fentanyl)":"2026-01-01",
+    "Psychostimulants (meth)":"2026-01-01",
+    "Cocaine":"2026-01-01",
+    "Heroin":"2026-01-01"
   },
-  "Psychostimulants (meth)": {
-    "latest": 25245.0,
-    "latest_date": "2026-01-01",
-    "peak": 36963.0,
-    "peak_date": "2023-08-01",
-    "pct_from_peak": -31.7,
-    "yoy_change": -4161.0,
-    "yoy_pct": -14.2
+  "peak":{
+    "Total drug overdose":111466.0,
+    "Synthetic opioids (fentanyl)":77695.0,
+    "Psychostimulants (meth)":36963.0,
+    "Cocaine":30512.0,
+    "Heroin":16168.0
   },
-  "Cocaine": {
-    "latest": 19195.0,
-    "latest_date": "2026-01-01",
-    "peak": 30512.0,
-    "peak_date": "2023-08-01",
-    "pct_from_peak": -37.1,
-    "yoy_change": -2588.0,
-    "yoy_pct": -11.9
+  "peak_date":{
+    "Total drug overdose":"2023-06-01",
+    "Synthetic opioids (fentanyl)":"2023-06-01",
+    "Psychostimulants (meth)":"2023-08-01",
+    "Cocaine":"2023-08-01",
+    "Heroin":"2017-06-01"
   },
-  "Heroin": {
-    "latest": 1963.0,
-    "latest_date": "2026-01-01",
-    "peak": 16168.0,
-    "peak_date": "2017-06-01",
-    "pct_from_peak": -87.9,
-    "yoy_change": -785.0,
-    "yoy_pct": -28.6
+  "pct_from_peak":{
+    "Total drug overdose":-39.1,
+    "Synthetic opioids (fentanyl)":-52.6,
+    "Psychostimulants (meth)":-31.7,
+    "Cocaine":-37.1,
+    "Heroin":-87.9
+  },
+  "yoy_pct":{
+    "Total drug overdose":-14.4,
+    "Synthetic opioids (fentanyl)":-21.7,
+    "Psychostimulants (meth)":-14.2,
+    "Cocaine":-11.9,
+    "Heroin":-28.6
   }
 }

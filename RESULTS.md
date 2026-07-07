@@ -1,51 +1,68 @@
 # Results
 
-US national series, CDC VSRR 12-month-ending counts, Jan 2015 – Jan 2026 (133 months).
+CDC VSRR 12-month-ending counts, Jan 2015 – Jan 2026 (133 monthly points).
+All backtests: rolling-origin CV, 12-month horizon, 25 folds, expanding window.
 
-## Trend summary (12-month-ending, through Jan 2026)
+## Trend summary (US, through Jan 2026)
 
 | Drug type | Latest | Peak (date) | % from peak | YoY |
 |---|---:|---:|---:|---:|
-| **Total drug overdose** | 67,895 | 111,466 (Jun 2023) | −39% | −14.4% |
-| Synthetic opioids (fentanyl) | 36,825 | 77,695 (2023) | −53% | −21.7% |
-| Psychostimulants (meth) | 25,245 | 36,963 | −32% | −14.2% |
-| Cocaine | 19,195 | 30,512 | −37% | −11.9% |
-| Heroin | 1,963 | 16,168 | −88% | −28.6% |
+| **Total drug overdose** | 67,895 | 111,466 (Jun 2023) | −39.1% | −14.4% |
+| Synthetic opioids (fentanyl) | 36,825 | 77,695 (Jun 2023) | −52.6% | −21.7% |
+| Psychostimulants (meth) | 25,245 | 36,963 (Aug 2023) | −31.7% | −14.2% |
+| Cocaine | 19,195 | 30,512 (Aug 2023) | −37.1% | −11.9% |
+| Heroin | 1,963 | 16,168 (Jun 2017) | −87.9% | −28.6% |
 
-Heroin's near-disappearance alongside fentanyl's rise reflects the well-documented
-supply shift from heroin to illicitly-manufactured fentanyl.
-
-## Backtest — rolling origin, 12-month horizon (full history)
+## Backtest — US national
 
 | Model | MAE | RMSE | MAPE | Skill vs. baseline |
 |---|---:|---:|---:|---:|
-| linreg_lags | 5,994 | 7,222 | 6.85% | +42.6% |
-| holt_winters | 6,333 | 7,288 | 7.25% | +39.3% |
-| drift | 6,687 | 7,703 | 7.76% | +35.9% |
-| seasonal_naive | 10,438 | 11,132 | 11.72% | — |
+| holt_winters | 4,486 | 6,061 | 4.9% | +61.7% |
+| ridge_lags | 5,174 | 7,198 | 5.6% | +55.8% |
+| sarima | 6,434 | 8,512 | 7.2% | +45.1% |
+| gradient_boosting | 7,166 | 9,784 | 8.1% | +38.8% |
+| random_forest | 8,152 | 10,721 | 9.1% | +30.4% |
+| seasonal_naive | 11,718 | 14,495 | 13.1% | — |
 
-## The turning-point problem (why one number would mislead)
+## Backtest — California
 
-12-month-ahead forecasts from the current (declining) regime disagree sharply:
+| Model | MAE | MAPE | Skill vs. baseline |
+|---|---:|---:|---:|
+| holt_winters | 559 | 5.7% | +63.4% |
+| sarima | 620 | 6.4% | +59.4% |
+| ridge_lags | 813 | 7.8% | +46.7% |
+| gradient_boosting | 882 | 9.2% | +42.2% |
+| random_forest | 1,045 | 10.9% | +31.5% |
+| seasonal_naive | 1,524 | 15.8% | — |
 
-| Model | +12-month forecast | Direction |
+CA latest (Jan 2026): 8,819 deaths, 12-month-ending.
+
+## The turning-point problem
+
++12-month (Jan 2027) forecasts from the current declining regime:
+
+| Model | +12-mo point | Behavior |
 |---|---:|---|
-| holt_winters (local trend) | ~58,200 | continues decline |
-| seasonal_naive | 67,900 | flat |
-| drift | 69,700 | slight rise |
-| linreg_lags (global trend) | ~81,100 | rebound |
+| holt_winters | ~56,400 | continues decline (damped local trend) |
+| sarima / ridge_lags | ~58,000–59,100 | continues decline, shallower |
+| gradient_boosting | ~67,100 | flat — can't extrapolate below training range |
+| random_forest | ~68,000 | flat — same tree limitation |
+| seasonal_naive | 67,895 | flat by definition |
 
-The global-trend regression rebounds because it extrapolates the long 2015–2023 rise —
-implausible given a clear 30-month decline. **Holt-Winters, which carries a *local* trend,
-is the more defensible model here and projects continued decline.** The responsible
-statement is a **range (~58k–70k)** with the caveat that no model reliably calls a reversal
-and provisional counts revise upward.
+The trees' flat lines are a known, explainable failure mode (tree predictions
+are averages of training targets, bounded by them), not a genuine "no further
+decline" signal. The defensible planning statement is a **range of roughly
+56,000–68,000** with the caveats that provisional counts revise upward and no
+model reliably calls a reversal.
 
-## California
+## Early-warning screen (jurisdiction trend, last 6 months)
 
-Best model: **Holt-Winters**, MAE 593, MAPE 6.15%, **+57.2% skill** vs. seasonal-naive —
-a cleaner local-trend series than the national aggregate.
+16 of 53 reporting jurisdictions flagged (12 rising, 4 stalling). Largest
+YoY increases among the flagged: New Mexico +22.7%, South Dakota +14.3%,
+Colorado +11.3%, Arizona +10.8%. Full ranked table: `results/state_risk.csv`.
+Small-count jurisdictions (SD, ND, AK, WY, VT) are volatile — treat flags as
+prompts to investigate, not conclusions.
 
-Artifacts: `results/metrics.json`, `results/forecast.csv`, `results/drug_summary.json`,
-`results/forecast.png`, `results/backtest.png`, `results/model_comparison.png`,
-`results/drug_breakdown.png`.
+Artifacts: `results/metrics.json`, `forecast.csv`, `state_risk.csv`,
+`drug_summary.json`, `forecast.png`, `backtest.png`, `model_comparison.png`,
+`state_risk.png`, `drug_breakdown.png`.

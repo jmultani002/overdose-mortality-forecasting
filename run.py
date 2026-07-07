@@ -1,82 +1,100 @@
-"""End-to-end: load CDC overdose series -> backtest models -> forecast 12 months.
+"""End-to-end analysis: load CDC VSRR -> backtest -> forecast -> early-warning screen.
 
 Usage:
     python run.py --data data/VSRR_overdose.csv --state US
-Outputs metrics + charts to results/.
+Writes metrics, tables, and charts to results/.
 """
 from __future__ import annotations
-import argparse, json, os
-import numpy as np
+
+import argparse
+import json
+import os
+
 import pandas as pd
 
-from src.load import load_series
-from src.forecast import MODELS, holt_winters, linreg_lags, seasonal_naive, drift
-from src.backtest import rolling_backtest, skill_vs_baseline
-from src.plots import plot_forecast, plot_backtest
+from src.data import DRUG_INDICATORS, TOTAL, get_series, load_tidy
+from src.evaluate import forecast_with_intervals, rolling_origin_cv
+from src.plots import (plot_backtest, plot_drug_breakdown, plot_forecast,
+                       plot_model_comparison, plot_state_risk)
+from src.state_risk import drug_breakdown, state_early_warning
 
-RESULTS = "results"
-
-
-def residual_interval(y, model_fn, h, m=12, z=1.28):
-    """80% interval from one-step in-sample residual std, widened by sqrt(step)."""
-    resid = []
-    for o in range(m + 2, len(y)):
-        pred = model_fn(y[:o], 1)[0]
-        resid.append(y[o] - pred)
-    sd = np.std(resid) if resid else np.std(np.diff(y))
-    fc = model_fn(y, h)
-    steps = np.sqrt(np.arange(1, h + 1))
-    return fc, fc - z * sd * steps, fc + z * sd * steps
+HORIZON = 12
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/VSRR_overdose.csv")
     ap.add_argument("--state", default="US")
-    ap.add_argument("--indicator", default="Number of Drug Overdose Deaths")
-    ap.add_argument("--h", type=int, default=12)
     args = ap.parse_args()
-    os.makedirs(RESULTS, exist_ok=True)
+    os.makedirs("results", exist_ok=True)
 
-    df = load_series(args.data, state=args.state, indicator=args.indicator)
-    y = df["value"].to_numpy(dtype=float)
-    dates = pd.to_datetime(df["date"])
+    tidy = load_tidy(args.data)
+    y = get_series(tidy, args.state, TOTAL)
     print(f"Loaded {len(y)} monthly points for {args.state}: "
-          f"{dates.min():%Y-%m} to {dates.max():%Y-%m}")
+          f"{y.index[0]:%Y-%m} to {y.index[-1]:%Y-%m}\n")
 
-    summary = rolling_backtest(y, h=args.h, min_train=36)
-    skill = skill_vs_baseline(summary, baseline="seasonal_naive", metric="MAE")
-    best = min(summary, key=lambda k: summary[k]["MAE"])
-    print("\nBacktest (avg over folds):")
-    for name in sorted(summary, key=lambda k: summary[k]["MAE"]):
-        s = summary[name]
-        print(f"  {name:15s} MAE {s['MAE']:8,.0f}  RMSE {s['RMSE']:8,.0f}  "
-              f"MAPE {s['MAPE']:5.2f}%  skill {skill[name]:+5.1f}%")
-    print(f"\nBest model: {best}")
+    # 1) honest model evaluation ------------------------------------------
+    print(f"Rolling-origin backtest ({HORIZON}-month horizon)...")
+    cv = rolling_origin_cv(y, horizon=HORIZON)
+    metrics = cv["metrics"]
+    with pd.option_context("display.float_format", "{:,.1f}".format):
+        print(metrics.to_string(), "\n")
+    best = metrics["MAE"].idxmin()
+    print(f"Best model by backtest MAE: {best}\n")
 
-    fc, lo, hi = residual_interval(y, MODELS[best], args.h)
-    fdates = pd.date_range(dates.max(), periods=args.h + 1, freq="MS")[1:]
+    # 2) forecast with empirical intervals --------------------------------
+    fc = forecast_with_intervals(y, best, cv["errors"][best], horizon=HORIZON)
+    fc.to_csv("results/forecast.csv", index_label="date")
+    plot_forecast(y, fc, best, "results/forecast.png",
+                  f"{args.state} drug-overdose deaths, {HORIZON}-month forecast ({best})")
 
-    plot_backtest(summary, f"{RESULTS}/backtest.png")
-    plot_forecast(dates, y, fdates, fc, lo, hi,
-                  f"US drug-overdose deaths (12-mo ending) — {args.h}-month forecast [{best}]",
-                  f"{RESULTS}/forecast.png")
+    # every model's path from today — the turning-point disagreement
+    all_fc = {name: forecast_with_intervals(y, name, cv["errors"][name], HORIZON)
+              for name in metrics.index}
+    plot_model_comparison(y, all_fc, "results/model_comparison.png",
+                          f"{args.state}: models disagree at the turning point")
+    plot_backtest(metrics, "results/backtest.png")
 
-    out = {
-        "state": args.state, "indicator": args.indicator,
-        "n_points": int(len(y)), "date_start": str(dates.min().date()),
-        "date_end": str(dates.max().date()), "horizon": args.h,
-        "best_model": best, "backtest": summary,
-        "skill_vs_seasonal_naive_pct": skill,
-        "forecast": [{"date": str(d.date()), "point": float(p),
-                      "lo80": float(l), "hi80": float(u)}
-                     for d, p, l, u in zip(fdates, fc, lo, hi)],
-        "last_actual": float(y[-1]),
+    # 3) early-warning screen across jurisdictions -------------------------
+    risk = state_early_warning(tidy)
+    risk.to_csv("results/state_risk.csv", index=False)
+    plot_state_risk(risk, "results/state_risk.png")
+    n_flag = (risk["status"] != "declining").sum()
+    print(f"Early-warning screen: {n_flag} of {len(risk)} jurisdictions flagged "
+          f"rising/stalling (results/state_risk.csv)")
+    cols = ["state_name", "latest_12mo_deaths", "yoy_pct", "status"]
+    with pd.option_context("display.float_format", "{:,.1f}".format):
+        print(risk.loc[risk["status"] != "declining", cols].to_string(index=False), "\n")
+
+    # 4) drug-type breakdown (intervention targeting) ----------------------
+    drugs = drug_breakdown(tidy, args.state)
+    drugs.to_json("results/drug_summary.json", indent=2)
+    with pd.option_context("display.float_format", "{:,.1f}".format):
+        print(drugs.to_string(), "\n")
+    plot_drug_breakdown(
+        {label: get_series(tidy, args.state, ind)
+         for label, ind in DRUG_INDICATORS.items()},
+        "results/drug_breakdown.png")
+
+    # 5) machine-readable summary ------------------------------------------
+    summary = {
+        "state": args.state,
+        "series_end": str(y.index[-1].date()),
+        "last_actual": float(y.iloc[-1]),
+        "horizon": HORIZON,
+        "best_model": best,
+        "backtest": json.loads(metrics.to_json(orient="index")),
+        "forecast_range_12mo": {
+            "low": float(min(f["point"].iloc[-1] for f in all_fc.values())),
+            "high": float(max(f["point"].iloc[-1] for f in all_fc.values())),
+            "best_model_point": float(fc["point"].iloc[-1]),
+        },
+        "jurisdictions_flagged": int(n_flag),
     }
-    with open(f"{RESULTS}/metrics.json", "w") as f:
-        json.dump(out, f, indent=2)
-    pd.DataFrame(out["forecast"]).to_csv(f"{RESULTS}/forecast.csv", index=False)
-    print(f"\nWrote {RESULTS}/metrics.json, forecast.csv, forecast.png, backtest.png")
+    with open("results/metrics.json", "w") as f:
+        json.dump(summary, f, indent=2)
+    print("Wrote results/: metrics.json, forecast.csv, state_risk.csv, "
+          "drug_summary.json + 5 charts")
 
 
 if __name__ == "__main__":
